@@ -264,7 +264,8 @@ class VoxtralMLXAnalyzer:
         selected_sections: list = None,
         chunk_duration_minutes: int = 15,
         reference_speakers_data=None,
-        progress_callback=None
+        progress_callback=None,
+        json_template=None
     ) -> Dict[str, str]:
         """
         Analyse directe de l'audio par chunks via les modèles MLX.
@@ -275,6 +276,7 @@ class VoxtralMLXAnalyzer:
             selected_sections (list): Sections du résumé à inclure
             chunk_duration_minutes (int): Durée des chunks en minutes
             reference_speakers_data: Données des locuteurs de référence identifiés
+            json_template (dict): Template JSON pour le résumé (optionnel)
             
         Returns:
             Dict[str, str]: Résultats avec 'transcription' (analyse concaténée)
@@ -307,7 +309,13 @@ class VoxtralMLXAnalyzer:
             sections_list = selected_sections if selected_sections else ["resume_executif"]
             
             # Pas de chunk_info pour un fichier complet
-            prompt_text = VoxtralPrompts.get_meeting_summary_prompt(sections_list, adjusted_speaker_context, None, None)
+            prompt_text = VoxtralPrompts.get_meeting_summary_prompt(
+                sections_list,
+                adjusted_speaker_context,
+                None,
+                None,
+                json_template=json_template
+            )
             
             
             print(f"🔄 Début analyse MLX du fichier {wav_path}")
@@ -384,7 +392,13 @@ class VoxtralMLXAnalyzer:
                 
                 # Indiquer que c'est un segment d'un audio plus long seulement s'il y a plusieurs chunks
                 chunk_info = f"SEGMENT {i+1}/{len(chunks)} ({start_time/60:.1f}-{end_time/60:.1f}min)" if len(chunks) > 1 else None
-                prompt_text = VoxtralPrompts.get_meeting_summary_prompt(sections_list, adjusted_speaker_context, chunk_info, None)
+                prompt_text = VoxtralPrompts.get_meeting_summary_prompt(
+                    sections_list,
+                    adjusted_speaker_context,
+                    chunk_info,
+                    None,
+                    json_template=json_template
+                )
                 
                 
                 chunk_summary = self._analyze_audio_chunk_mlx(chunk_path, prompt_text)

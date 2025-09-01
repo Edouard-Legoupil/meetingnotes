@@ -113,7 +113,8 @@ def on_audio_direct_analysis_api(
     selected_sections: list = None,
     chunk_duration_minutes: int = 15,
     reference_speakers_data=None,
-    progress_callback=None
+    progress_callback=None,
+    json_template=None
 ) -> Dict[str, str]:
     """
     Analyse directe de l'audio par chunks avec l'API Voxtral.
@@ -144,7 +145,8 @@ def on_audio_direct_analysis_api(
             selected_sections=selected_sections,
             chunk_duration_minutes=chunk_duration_minutes,
             reference_speakers_data=reference_speakers_data,
-            progress_callback=progress_callback
+            progress_callback=progress_callback,
+            json_template=json_template
         )
         
         print("✅ Analyse directe API terminée avec succès")

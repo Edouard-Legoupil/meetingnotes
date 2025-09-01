@@ -27,7 +27,8 @@ from .handlers import (
     extract_audio_from_video,
     handle_diarization,
     handle_speaker_selection,
-    handle_speaker_rename
+    handle_speaker_rename,
+    handle_export_to_word
 )
 from .labels import UILabels
 
@@ -327,64 +328,71 @@ def main():
             # Configuration des sections de résumé
             gr.Markdown(UILabels.SUMMARY_SECTIONS_TITLE)
             gr.Markdown(UILabels.SUMMARY_SECTIONS_DESCRIPTION)
+
+            json_template_upload = gr.File(
+                label="JSON Template (Optional)",
+                file_types=[".json"],
+                type="filepath"
+            )
             
-            # Boutons de présélection rapide
-            with gr.Row():
-                btn_preset_action = gr.Button(UILabels.PRESET_ACTION_BUTTON, variant="secondary", size="sm")
-                btn_preset_info = gr.Button(UILabels.PRESET_INFO_BUTTON, variant="secondary", size="sm")
-                btn_preset_complet = gr.Button(UILabels.PRESET_COMPLETE_BUTTON, variant="secondary", size="sm")
-            
-            with gr.Row():
-                with gr.Column():
-                    gr.Markdown(UILabels.ACTION_SECTIONS_TITLE)
-                    section_resume_executif = gr.Checkbox(
-                        label=UILabels.SECTION_EXECUTIVE_SUMMARY, 
-                        value=True,
-                        info=UILabels.SECTION_EXECUTIVE_SUMMARY_INFO
-                    )
-                    section_discussions = gr.Checkbox(
-                        label=UILabels.SECTION_MAIN_DISCUSSIONS, 
-                        value=True,
-                        info=UILabels.SECTION_MAIN_DISCUSSIONS_INFO
-                    )
-                    section_plan_action = gr.Checkbox(
-                        label=UILabels.SECTION_ACTION_PLAN, 
-                        value=True,
-                        info=UILabels.SECTION_ACTION_PLAN_INFO
-                    )
-                    section_decisions = gr.Checkbox(
-                        label=UILabels.SECTION_DECISIONS, 
-                        value=True,
-                        info=UILabels.SECTION_DECISIONS_INFO
-                    )
-                    section_prochaines_etapes = gr.Checkbox(
-                        label=UILabels.SECTION_NEXT_STEPS, 
-                        value=True,
-                        info=UILabels.SECTION_NEXT_STEPS_INFO
-                    )
+            with gr.Column() as manual_sections:
+                # Boutons de présélection rapide
+                with gr.Row():
+                    btn_preset_action = gr.Button(UILabels.PRESET_ACTION_BUTTON, variant="secondary", size="sm")
+                    btn_preset_info = gr.Button(UILabels.PRESET_INFO_BUTTON, variant="secondary", size="sm")
+                    btn_preset_complet = gr.Button(UILabels.PRESET_COMPLETE_BUTTON, variant="secondary", size="sm")
                 
-                with gr.Column():
-                    gr.Markdown(UILabels.INFO_SECTIONS_TITLE)
-                    section_sujets_principaux = gr.Checkbox(
-                        label=UILabels.SECTION_MAIN_TOPICS, 
-                        value=False,
-                        info=UILabels.SECTION_MAIN_TOPICS_INFO
-                    )
-                    section_points_importants = gr.Checkbox(
-                        label=UILabels.SECTION_KEY_POINTS, 
-                        value=False,
-                        info=UILabels.SECTION_KEY_POINTS_INFO
-                    )
-                    section_questions = gr.Checkbox(
-                        label=UILabels.SECTION_QUESTIONS, 
-                        value=False,
-                        info=UILabels.SECTION_QUESTIONS_INFO
-                    )
-                    section_elements_suivi = gr.Checkbox(
-                        label=UILabels.SECTION_FOLLOW_UP, 
-                        value=False,
-                        info=UILabels.SECTION_FOLLOW_UP_INFO
-                    )
+                with gr.Row():
+                    with gr.Column():
+                        gr.Markdown(UILabels.ACTION_SECTIONS_TITLE)
+                        section_resume_executif = gr.Checkbox(
+                            label=UILabels.SECTION_EXECUTIVE_SUMMARY,
+                            value=True,
+                            info=UILabels.SECTION_EXECUTIVE_SUMMARY_INFO
+                        )
+                        section_discussions = gr.Checkbox(
+                            label=UILabels.SECTION_MAIN_DISCUSSIONS,
+                            value=True,
+                            info=UILabels.SECTION_MAIN_DISCUSSIONS_INFO
+                        )
+                        section_plan_action = gr.Checkbox(
+                            label=UILabels.SECTION_ACTION_PLAN,
+                            value=True,
+                            info=UILabels.SECTION_ACTION_PLAN_INFO
+                        )
+                        section_decisions = gr.Checkbox(
+                            label=UILabels.SECTION_DECISIONS,
+                            value=True,
+                            info=UILabels.SECTION_DECISIONS_INFO
+                        )
+                        section_prochaines_etapes = gr.Checkbox(
+                            label=UILabels.SECTION_NEXT_STEPS,
+                            value=True,
+                            info=UILabels.SECTION_NEXT_STEPS_INFO
+                        )
+
+                    with gr.Column():
+                        gr.Markdown(UILabels.INFO_SECTIONS_TITLE)
+                        section_sujets_principaux = gr.Checkbox(
+                            label=UILabels.SECTION_MAIN_TOPICS,
+                            value=False,
+                            info=UILabels.SECTION_MAIN_TOPICS_INFO
+                        )
+                        section_points_importants = gr.Checkbox(
+                            label=UILabels.SECTION_KEY_POINTS,
+                            value=False,
+                            info=UILabels.SECTION_KEY_POINTS_INFO
+                        )
+                        section_questions = gr.Checkbox(
+                            label=UILabels.SECTION_QUESTIONS,
+                            value=False,
+                            info=UILabels.SECTION_QUESTIONS_INFO
+                        )
+                        section_elements_suivi = gr.Checkbox(
+                            label=UILabels.SECTION_FOLLOW_UP,
+                            value=False,
+                            info=UILabels.SECTION_FOLLOW_UP_INFO
+                        )
             
             btn_direct_transcribe = gr.Button(
                 UILabels.ANALYZE_BUTTON, 
@@ -402,6 +410,9 @@ def main():
                 height=500
             )
 
+            with gr.Row():
+                btn_export_word = gr.Button("Export to Word", variant="secondary")
+                word_download_link = gr.File(label="Download Word Document", visible=False)
 
         # Gestion du changement de mode d'entrée
         input_mode.change(
@@ -456,6 +467,7 @@ def main():
         def handle_analysis_direct(
             audio_file, hf_token, language, processing_mode, local_model, local_precision, mlx_model, mlx_precision, api_model, 
             api_key, start_trim, end_trim, chunk_duration,
+            json_template,
             s_resume, s_discussions, s_plan_action, s_decisions, s_prochaines_etapes,
             s_sujets_principaux, s_points_importants, s_questions, s_elements_suivi
         ):
@@ -498,9 +510,20 @@ def main():
             # Appeler la fonction d'analyse directe avec les sections sélectionnées
             _, summary = handle_direct_transcription(
                 audio_file, hf_token, language, transcription_mode,
-                model_key, selected_sections, diarization_data, start_trim, end_trim, chunk_duration
+                model_key, selected_sections, diarization_data, start_trim, end_trim, chunk_duration,
+                json_template_path=json_template
             )
             return summary
+
+        def handle_template_upload(template_file):
+            # Si un fichier est uploadé, on cache les sections manuelles
+            return gr.update(visible=template_file is None)
+
+        json_template_upload.change(
+            fn=handle_template_upload,
+            inputs=[json_template_upload],
+            outputs=[manual_sections]
+        )
 
         # Événements de présélection
         btn_preset_action.click(
@@ -546,6 +569,7 @@ def main():
                 start_trim_input,
                 end_trim_input,
                 chunk_duration_slider,
+                json_template_upload,
                 section_resume_executif,
                 section_discussions,
                 section_plan_action,
@@ -584,6 +608,12 @@ def main():
             fn=handle_speaker_rename,
             inputs=[speaker_name_input],
             outputs=[renamed_speakers_output, renamed_speakers_output]
+        )
+
+        btn_export_word.click(
+            fn=handle_export_to_word,
+            inputs=[final_summary_output],
+            outputs=[word_download_link]
         )
 
         # Footer avec informations

@@ -23,7 +23,8 @@ def on_audio_direct_analysis_mlx(
     selected_sections: list = None,
     chunk_duration_minutes: int = 15,
     reference_speakers_data: Optional[str] = None,
-    progress_callback=None
+    progress_callback=None,
+    json_template=None
 ) -> Dict[str, str]:
     """
     Analyse directe d'un fichier audio avec Voxtral MLX.
@@ -35,6 +36,7 @@ def on_audio_direct_analysis_mlx(
         selected_sections (list): Sections du résumé à inclure
         chunk_duration_minutes (int): Durée des chunks en minutes
         reference_speakers_data (str): Données de diarisation des locuteurs
+        json_template (dict): Template JSON pour le résumé (optionnel)
         
     Returns:
         Dict[str, str]: Résultats avec clé 'transcription'
@@ -58,7 +60,8 @@ def on_audio_direct_analysis_mlx(
             selected_sections=selected_sections,
             chunk_duration_minutes=chunk_duration_minutes,
             reference_speakers_data=reference_speakers_data,
-            progress_callback=progress_callback
+            progress_callback=progress_callback,
+            json_template=json_template
         )
         
         print(f"✅ Analyse directe MLX terminée avec succès")
@@ -89,7 +92,8 @@ def on_audio_instruct_summary_mlx(
     reference_speakers_data: Optional[str] = None,
     start_trim: float = 0,
     end_trim: float = 0,
-    progress_callback=None
+    progress_callback=None,
+    json_template=None
 ) -> Dict[str, str]:
     """
     Interface simplifiée pour l'analyse instruct avec MLX.
@@ -114,5 +118,6 @@ def on_audio_instruct_summary_mlx(
         selected_sections=selected_sections,
         chunk_duration_minutes=chunk_duration_minutes,
         reference_speakers_data=reference_speakers_data,
-        progress_callback=progress_callback
+        progress_callback=progress_callback,
+        json_template=json_template
     )

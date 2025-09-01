@@ -108,7 +108,8 @@ def on_audio_direct_analysis(
     end_trim=0,
     chunk_duration_minutes=15,
     reference_speakers_data=None,
-    progress_callback=None
+    progress_callback=None,
+    json_template=None
 ):
     """
     Analyse directe de chunks audio via l'audio instruct mode.
@@ -146,7 +147,8 @@ def on_audio_direct_analysis(
             selected_sections=selected_sections,
             chunk_duration_minutes=chunk_duration_minutes,
             reference_speakers_data=reference_speakers_data,
-            progress_callback=progress_callback
+            progress_callback=progress_callback,
+            json_template=json_template
         )
         
         return results
@@ -172,10 +174,12 @@ def on_audio_instruct_summary(
     end_trim=0,
     chunk_duration_minutes=15,
     reference_speakers_data=None,
-    progress_callback=None
+    progress_callback=None,
+    json_template=None
 ):
     return on_audio_direct_analysis(
         file, hf_token, model_name, language, selected_sections, 
         start_trim, end_trim, chunk_duration_minutes, reference_speakers_data,
-        progress_callback
+        progress_callback,
+        json_template=json_template
     )

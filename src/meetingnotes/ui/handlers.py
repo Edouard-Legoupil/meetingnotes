@@ -56,6 +56,8 @@ def build_model_name(base_model, precision):
 
 
 
+import json
+
 def handle_direct_transcription(
     file,
     hf_token, 
@@ -67,6 +69,7 @@ def handle_direct_transcription(
     start_trim=0,
     end_trim=0,
     chunk_duration_minutes=15,
+    json_template_path=None,
     progress=gr.Progress()
 ):
     """
@@ -83,6 +86,7 @@ def handle_direct_transcription(
         start_trim (float): Secondes à enlever au début
         end_trim (float): Secondes à enlever à la fin
         chunk_duration_minutes (int): Durée des chunks en minutes
+        json_template_path (str): Chemin vers le template JSON (optionnel)
     
     Returns:
         tuple: (transcription, final_summary)
@@ -92,6 +96,15 @@ def handle_direct_transcription(
         start_trim = 0 if start_trim is None or start_trim == "" else float(start_trim)
         end_trim = 0 if end_trim is None or end_trim == "" else float(end_trim)
         
+        # Charger le template JSON s'il est fourni
+        json_template = None
+        if json_template_path:
+            try:
+                with open(json_template_path, 'r', encoding='utf-8') as f:
+                    json_template = json.load(f)
+            except Exception as e:
+                return f"❌ Erreur lors de la lecture du template JSON : {e}", ""
+
         # Analyser le mode de transcription pour extraire le modèle
         is_api_mode = "API" in transcription_mode
         is_mlx_mode = "MLX" in transcription_mode
@@ -157,7 +170,8 @@ def handle_direct_transcription(
                 selected_sections=selected_sections,
                 chunk_duration_minutes=chunk_duration_minutes,
                 reference_speakers_data=reference_speakers_data,
-                progress_callback=progress_callback
+                progress_callback=progress_callback,
+                json_template=json_template
             )
         elif is_mlx_mode:
             # Mode MLX - analyse directe avec MLX
@@ -170,7 +184,8 @@ def handle_direct_transcription(
                 reference_speakers_data=reference_speakers_data,
                 start_trim=0,  # Déjà fait dans process_file_direct_voxtral
                 end_trim=0,
-                progress_callback=progress_callback
+                progress_callback=progress_callback,
+                json_template=json_template
             )
         else:
             # Mode analyse directe local par chunks avec modèle choisi
@@ -184,7 +199,8 @@ def handle_direct_transcription(
                 end_trim=0,
                 chunk_duration_minutes=chunk_duration_minutes,
                 reference_speakers_data=reference_speakers_data,
-                progress_callback=progress_callback
+                progress_callback=progress_callback,
+                json_template=json_template
             )
         
         analysis_summary = results.get("transcription", "")
@@ -555,5 +571,38 @@ def generate_speakers_summary(original_rttm: str, renames: dict) -> str:
         return "Aucun locuteur identifié"
 
 
+def handle_export_to_word(summary_markdown):
+    """
+    Exporte le résumé markdown dans un fichier Word.
+
+    Args:
+        summary_markdown (str): Le contenu du résumé en markdown.
+
+    Returns:
+        str: Le chemin vers le fichier Word généré.
+    """
+    try:
+        from docx import Document
+        from docx.shared import Inches
+
+        document = Document()
+        document.add_heading('Meeting Summary', 0)
+
+        for line in summary_markdown.split('\\n'):
+            if line.startswith('#'):
+                level = line.count('#')
+                document.add_heading(line.lstrip('# ').strip(), level=level)
+            elif line.strip():
+                document.add_paragraph(line)
+
+        # Use a temporary file to save the document
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
+            filepath = tmp.name
+            document.save(filepath)
+            return gr.update(value=filepath, visible=True)
+
+    except Exception as e:
+        print(f"Error exporting to Word: {e}")
+        return gr.update(value=None, visible=False)
 
 

@@ -72,15 +72,16 @@ class VoxtralPrompts:
     }
     
     @staticmethod
-    def get_meeting_summary_prompt(selected_sections: list, speaker_references: str = "", chunk_info: str = "", previous_context: str = "") -> str:
+    def get_meeting_summary_prompt(selected_sections: list, speaker_references: str = "", chunk_info: str = "", previous_context: str = "", json_template: dict = None) -> str:
         """
-        Génère le prompt de résumé de réunion selon les sections sélectionnées.
+        Génère le prompt de résumé de réunion selon les sections sélectionnées ou un template JSON.
         
         Args:
-            selected_sections (list): Liste des clés de sections à inclure
+            selected_sections (list): Liste des clés de sections à inclure (si pas de template)
             speaker_references (str): Contexte de diarisation avec balises (optionnel)
             chunk_info (str): Information sur le segment audio (optionnel)
             previous_context (str): Contexte des segments précédents (optionnel)
+            json_template (dict): Template JSON pour structurer le résumé (optionnel)
             
         Returns:
             str: Prompt formaté
@@ -120,15 +121,29 @@ Concentre-toi sur le contenu de ce segment tout en gardant à l'esprit qu'il fai
 
 """
         
-        # Construction des sections sélectionnées
+        # Construction des sections à partir du template JSON ou des sections sélectionnées
         sections_text = ""
-        for section_key in selected_sections:
-            if section_key in VoxtralPrompts.AVAILABLE_SECTIONS:
-                section = VoxtralPrompts.AVAILABLE_SECTIONS[section_key]
-                sections_text += f"\n{section['title']}\n{section['description']}\n"
-                print(f"✅ Section ajoutée: {section['title']}")
-            else:
-                print(f"❌ Section inconnue: {section_key}")
+        if json_template:
+            def build_sections_from_template(sections, level=1):
+                text = ""
+                for section in sections:
+                    text += f"\n{'#' * level} {section['title']}\n"
+                    if 'instruction' in section:
+                        text += f"{section['instruction']}\n"
+                    if 'subsections' in section and section['subsections']:
+                        text += build_sections_from_template(section['subsections'], level + 1)
+                return text
+
+            sections_text = build_sections_from_template(json_template.get('sections', []))
+            print("✅ Sections construites à partir du template JSON.")
+        else:
+            for section_key in selected_sections:
+                if section_key in VoxtralPrompts.AVAILABLE_SECTIONS:
+                    section = VoxtralPrompts.AVAILABLE_SECTIONS[section_key]
+                    sections_text += f"\n{section['title']}\n{section['description']}\n"
+                    print(f"✅ Section ajoutée: {section['title']}")
+                else:
+                    print(f"❌ Section inconnue: {section_key}")
         
         return f"""Écoute attentivement ce segment audio de réunion et fournis un résumé structuré complet.{diarization_context}{previous_summary_context}{segment_context}
 

@@ -433,7 +433,8 @@ class VoxtralAPIAnalyzer:
         selected_sections: list = None,
         chunk_duration_minutes: int = 15,
         reference_speakers_data=None,
-        progress_callback=None
+        progress_callback=None,
+        json_template=None
     ) -> Dict[str, str]:
         """
         Analyse directe de l'audio par chunks via l'API Voxtral.
@@ -444,6 +445,7 @@ class VoxtralAPIAnalyzer:
             meeting_type (str): Type de réunion
             chunk_duration_minutes (int): Durée des chunks en minutes
             reference_speakers_data: Données des locuteurs de référence identifiés
+            json_template (dict): Template JSON pour le résumé (optionnel)
             
         Returns:
             Dict[str, str]: Résultats avec 'transcription' (analyse concaténée)
@@ -521,7 +523,13 @@ class VoxtralAPIAnalyzer:
                 
                 # Indiquer que c'est un segment d'un audio plus long seulement s'il y a plusieurs chunks
                 chunk_info = f"SEGMENT {i+1}/{len(chunks)} ({start_ms/60000:.1f}-{end_ms/60000:.1f}min)" if len(chunks) > 1 else None
-                prompt = VoxtralPrompts.get_meeting_summary_prompt(sections_list, adjusted_speaker_context, chunk_info, None)
+                prompt = VoxtralPrompts.get_meeting_summary_prompt(
+                    sections_list,
+                    adjusted_speaker_context,
+                    chunk_info,
+                    None,
+                    json_template=json_template
+                )
                 
                 
                 # Utiliser l'API Chat avec audio

@@ -483,7 +483,8 @@ class VoxtralAnalyzer:
         selected_sections: list = None,
         chunk_duration_minutes: int = 15,
         reference_speakers_data=None,
-        progress_callback=None
+        progress_callback=None,
+        json_template=None
     ) -> Dict[str, str]:
         """
         Analyse directe de l'audio par chunks via audio instruct mode.
@@ -495,6 +496,7 @@ class VoxtralAnalyzer:
             chunk_duration_minutes (int): Durée des chunks en minutes
             reference_speakers_data: Données de diarisation
             progress_callback: Fonction de callback pour le suivi de progression
+            json_template (dict): Template JSON pour le résumé (optionnel)
             
         Returns:
             Dict[str, str]: Résultats avec 'transcription' (analyse concaténée)
@@ -557,7 +559,13 @@ class VoxtralAnalyzer:
                 
                 # Indiquer que c'est un segment d'un audio plus long seulement s'il y a plusieurs chunks
                 chunk_info = f"SEGMENT {i+1}/{len(chunks)} ({start_time/60:.1f}-{end_time/60:.1f}min)" if len(chunks) > 1 else None
-                prompt_text = VoxtralPrompts.get_meeting_summary_prompt(sections_list, adjusted_speaker_context, chunk_info, None)
+                prompt_text = VoxtralPrompts.get_meeting_summary_prompt(
+                    sections_list,
+                    adjusted_speaker_context,
+                    chunk_info,
+                    None,
+                    json_template=json_template
+                )
                 
                 
 
